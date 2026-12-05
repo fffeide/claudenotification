@@ -545,12 +545,18 @@ public class MainActivity extends Activity {
         list.setPadding(0, dp(28), 0, 0);
         list.setClipChildren(false);
 
-        TextView[] rows = new TextView[4];
+        TextView[] rows = new TextView[5];
         rows[0] = settingRow("Dónde aparece", Prefs.POSITIONS[Prefs.position(this)], v -> {
             int p = (Prefs.position(this) + 1) % Prefs.POSITIONS.length;
             Prefs.setPosition(this, p);
             setRowValue(v, "Dónde aparece", Prefs.POSITIONS[p]);
             Overlay.show(this, "Acá aparece", Prefs.POSITIONS[p]);
+        });
+        rows[4] = settingRow("Tamaño", Prefs.SIZES[Prefs.size(this)], v -> {
+            int z = (Prefs.size(this) + 1) % Prefs.SIZES.length;
+            Prefs.setSize(this, z);
+            setRowValue(v, "Tamaño", Prefs.SIZES[z]);
+            Overlay.show(this, "Así de grande", "Tamaño " + Prefs.SIZES[z].toLowerCase());
         });
         rows[1] = settingRow("Cuánto dura", Prefs.seconds(this) + " segundos", v -> {
             int cur = Prefs.seconds(this), next = Prefs.DURATIONS[0];
@@ -565,10 +571,11 @@ public class MainActivity extends Activity {
             setRowValue(v, "Sonido", on ? "Sí" : "No");
         });
         rows[3] = settingRow("Tema", Prefs.topic(this), v -> { connectFromSettings = true; go(Screen.CONNECT, true); });
+        rows = new TextView[]{rows[0], rows[4], rows[1], rows[2], rows[3]};
         rows[0].setTag("focus");
         for (int i = 0; i < rows.length; i++) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(640), ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (i > 0) lp.topMargin = dp(12);
+            if (i > 0) lp.topMargin = dp(10);
             list.addView(s(rows[i]), lp);
         }
         l.addView(list);

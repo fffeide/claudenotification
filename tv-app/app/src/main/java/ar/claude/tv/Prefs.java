@@ -10,6 +10,8 @@ import org.json.JSONObject;
 final class Prefs {
     static final String DEFAULT_SERVER = "https://ntfy.sh";
     static final int[] DURATIONS = {6, 10, 15, 25};
+    static final String[] SIZES = {"Chico", "Mediano", "Grande"};
+    static final float[] SIZE_SCALE = {0.62f, 0.8f, 1f};
     static final String[] POSITIONS = {"Arriba a la derecha", "Arriba a la izquierda", "Abajo a la derecha"};
 
     private static SharedPreferences sp(Context c) {
@@ -24,6 +26,9 @@ final class Prefs {
     }
     static int seconds(Context c) { return sp(c).getInt("seconds", 10); }
     static int position(Context c) { return sp(c).getInt("position", 0); }
+    static int size(Context c) { return sp(c).getInt("size", 0); }
+    static float scale(Context c) { return SIZE_SCALE[Math.min(size(c), SIZE_SCALE.length - 1)]; }
+    static void setSize(Context c, int v) { sp(c).edit().putInt("size", v).apply(); }
     static boolean sound(Context c) { return sp(c).getBoolean("sound", true); }
     static boolean onboarded(Context c) { return sp(c).getBoolean("onboarded", false); }
     static String lastId(Context c) { return sp(c).getString("last_id", ""); }

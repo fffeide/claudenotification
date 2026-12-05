@@ -30,6 +30,7 @@ final class Overlay {
 
     private static LinearLayout stack;
     private static int stackPosition = -1;
+    private static int stackSize = -1;
     private static final List<Card> cards = new ArrayList<>();
 
     static boolean canDraw(Context c) {
@@ -57,13 +58,13 @@ final class Overlay {
     private static void ensureStack(Context c) {
         WindowManager wm = (WindowManager) c.getSystemService(Context.WINDOW_SERVICE);
         int pos = Prefs.position(c);
-        if (stack != null && pos == stackPosition) return;
+        if (stack != null && pos == stackPosition && Prefs.size(c) == stackSize) return;
         if (stack != null) { try { wm.removeView(stack); } catch (Exception ignored) {} cards.clear(); }
 
         stack = new LinearLayout(c);
         stack.setOrientation(LinearLayout.VERTICAL);
         // Margen para que la sombra no se corte y respetar el área segura de la tele.
-        int pad = Ui.dp(c, 24);
+        int pad = Ui.dp(c, 16);
         stack.setPadding(pad, pad, pad, pad);
         stack.setClipToPadding(false);
         stack.setClipChildren(false);
@@ -84,25 +85,26 @@ final class Overlay {
                 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
                 : WindowManager.LayoutParams.TYPE_PHONE;
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
-                Ui.dp(c, 480), WindowManager.LayoutParams.WRAP_CONTENT, type,
+                Math.round(Ui.dp(c, 480) * Prefs.scale(c)), WindowManager.LayoutParams.WRAP_CONTENT, type,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                         | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                         | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT);
         int vertical = pos == 2 ? Gravity.BOTTOM : Gravity.TOP;
         lp.gravity = vertical | (pos == 1 ? Gravity.START : Gravity.END);
-        lp.x = Ui.dp(c, 16);
-        lp.y = Ui.dp(c, 16);
+        lp.x = Ui.dp(c, 12);
+        lp.y = Ui.dp(c, 12);
         wm.addView(stack, lp);
         stackPosition = pos;
+        stackSize = Prefs.size(c);
     }
 
     private static void add(Context c, String title, String message) {
         ensureStack(c);
-        Card card = new Card(c, title, message, "Claude · ahora");
+        Card card = new Card(c, title, message, "Claude · ahora", Prefs.scale(c));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = Ui.dp(c, 12);
+        lp.bottomMargin = Ui.dp(c, 8);
 
         // Abajo a la derecha la pila crece hacia arriba: el más nuevo va al final.
         boolean bottom = Prefs.position(c) == 2;
@@ -110,7 +112,7 @@ final class Overlay {
         cards.add(card);
         if (cards.size() > MAX_CARDS) dismiss(c, cards.get(0));
 
-        float side = Ui.dp(c, 40) * (fromLeft(c) ? -1 : 1);
+        float side = Ui.dp(c, 32) * (fromLeft(c) ? -1 : 1);
         long total = Prefs.seconds(c) * 1000L;
         if (Ui.motionEnabled()) {
             // Entra deslizándose desde el borde, sin aparecer "de la nada".
@@ -131,7 +133,7 @@ final class Overlay {
 
     private static void dismiss(Context c, Card card) {
         if (!cards.remove(card)) return;
-        float side = Ui.dp(c, 40) * (fromLeft(c) ? -1 : 1);
+        float side = Ui.dp(c, 32) * (fromLeft(c) ? -1 : 1);
         Runnable remove = () -> {
             if (stack == null) return;
             stack.removeView(card.root);

@@ -124,7 +124,8 @@ una campanita. Arranca sola al prender la tele. No necesita cuenta ni nada pago.
 
 Después queda la pantalla principal con el estado ("Escuchando"), los últimos
 avisos y **Ajustes**: dónde aparece (arriba a la derecha, arriba a la
-izquierda, abajo a la derecha), cuánto dura y si suena.
+izquierda, abajo a la derecha), tamaño (chico, mediano, grande; viene en
+chico), cuánto dura y si suena.
 
 ### El cartel
 
