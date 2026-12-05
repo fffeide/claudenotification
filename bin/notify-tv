@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Manda un aviso con sonido a la tele (ntfy.sh y/o un webhook).
+# Uso: notify-tv "Título" "Mensaje"     (o el mensaje por stdin)
+#
+# Variables de entorno:
+#   NTFY_TOPIC      Tema de ntfy al que está suscripta la tele.
+#   NTFY_SERVER     Opcional, servidor ntfy propio (por defecto https://ntfy.sh).
+#   NTFY_PRIORITY   Opcional, 1 a 5 (por defecto 5 = suena fuerte).
+#   TV_WEBHOOK_URL  Opcional, recibe POST JSON {"title","message"} (Home Assistant).
+# Sin NTFY_TOPIC ni TV_WEBHOOK_URL no hace nada y sale bien.
+set -u
+
+title="${1:-Aviso}"
+if [ $# -ge 2 ]; then message="$2"; else message="$(cat)"; fi
+[ -z "$message" ] && message="$title"
+
+[ -z "${NTFY_TOPIC:-}" ] && [ -z "${TV_WEBHOOK_URL:-}" ] && exit 0
+command -v jq >/dev/null 2>&1 || { echo "notify-tv: falta jq" >&2; exit 0; }
+command -v curl >/dev/null 2>&1 || { echo "notify-tv: falta curl" >&2; exit 0; }
+
+status=0
+if [ -n "${NTFY_TOPIC:-}" ]; then
+  # Publicación en JSON para que acentos y emojis lleguen bien.
+  jq -n --arg topic "$NTFY_TOPIC" --arg t "$title" --arg m "$message" \
+        --argjson p "${NTFY_PRIORITY:-5}" \
+    '{topic:$topic, title:$t, message:$m, priority:$p, tags:["tv"]}' \
+    | curl -sS -m 10 -o /dev/null --fail --data-binary @- "${NTFY_SERVER:-https://ntfy.sh}" \
+    || status=1
+fi
+if [ -n "${TV_WEBHOOK_URL:-}" ]; then
+  jq -n --arg t "$title" --arg m "$message" '{title:$t, message:$m}' \
+    | curl -sS -m 10 -o /dev/null --fail -H 'Content-Type: application/json' \
+        --data-binary @- "$TV_WEBHOOK_URL" \
+    || status=1
+fi
+exit $status
