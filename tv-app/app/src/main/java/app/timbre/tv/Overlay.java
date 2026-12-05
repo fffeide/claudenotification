@@ -1,4 +1,4 @@
-package ar.claude.tv;
+package app.timbre.tv;
 
 import android.animation.LayoutTransition;
 import android.content.Context;
@@ -42,12 +42,14 @@ final class Overlay {
         MAIN.post(() -> {
             if (Prefs.sound(c)) playChime(c);
             if (!canDraw(c)) {
+                android.util.Log.w("Timbre", "Sin permiso para mostrarse sobre otras apps");
                 Toast.makeText(c, title + (message.isEmpty() ? "" : "\n" + message), Toast.LENGTH_LONG).show();
                 return;
             }
             try {
                 add(c, title, message);
             } catch (Exception e) {
+                android.util.Log.w("Timbre", "No pude mostrar el cartel", e);
                 Toast.makeText(c, title + "\n" + message, Toast.LENGTH_LONG).show();
             }
         });
@@ -101,7 +103,7 @@ final class Overlay {
 
     private static void add(Context c, String title, String message) {
         ensureStack(c);
-        Card card = new Card(c, title, message, "Claude · ahora", Prefs.scale(c));
+        Card card = new Card(c, title, message, "Timbre · ahora", Prefs.scale(c));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = Ui.dp(c, 8);

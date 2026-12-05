@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Hook "Notification" de Claude Code: avisa cuando Claude te necesita
+# Timbre · hook "Notification" de Claude Code: avisa cuando Claude te necesita
 # (pide permiso para algo o está esperando tu respuesta).
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 input="$(cat)"

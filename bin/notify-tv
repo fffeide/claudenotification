@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Manda un aviso con sonido a la tele (ntfy.sh y/o un webhook).
+# Timbre: manda un aviso con sonido a la tele (vía ntfy) y/o a un webhook.
 # Uso: notify-tv "Título" "Mensaje"     (o el mensaje por stdin)
 #
 # Variables de entorno:
 #   NTFY_TOPIC      Tema de ntfy al que está suscripta la tele.
 #   NTFY_SERVER     Opcional, servidor ntfy propio (por defecto https://ntfy.sh).
 #   NTFY_PRIORITY   Opcional, 1 a 5 (por defecto 5 = suena fuerte).
+#   NTFY_TOKEN      Opcional, token de acceso si tu servidor ntfy lo pide.
 #   TV_WEBHOOK_URL  Opcional, recibe POST JSON {"title","message"} (Home Assistant).
 # Sin NTFY_TOPIC ni TV_WEBHOOK_URL no hace nada y sale bien.
 set -u
@@ -24,7 +25,9 @@ if [ -n "${NTFY_TOPIC:-}" ]; then
   jq -n --arg topic "$NTFY_TOPIC" --arg t "$title" --arg m "$message" \
         --argjson p "${NTFY_PRIORITY:-5}" \
     '{topic:$topic, title:$t, message:$m, priority:$p, tags:["tv"]}' \
-    | curl -sS -m 10 -o /dev/null --fail --data-binary @- "${NTFY_SERVER:-https://ntfy.sh}" \
+    | curl -sS -m 10 -o /dev/null --fail \
+        ${NTFY_TOKEN:+-H "Authorization: Bearer $NTFY_TOKEN"} \
+        --data-binary @- "${NTFY_SERVER:-https://ntfy.sh}" \
     || status=1
 fi
 if [ -n "${TV_WEBHOOK_URL:-}" ]; then

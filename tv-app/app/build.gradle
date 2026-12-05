@@ -1,31 +1,36 @@
 plugins { id 'com.android.application' }
 
 android {
-    namespace 'ar.claude.tv'
+    namespace 'app.timbre.tv'
     compileSdk 34
 
     defaultConfig {
-        applicationId 'ar.claude.tv'
+        applicationId 'app.timbre.tv'
         minSdk 21
         targetSdk 34
-        versionCode 3
-        versionName "2.1"
+        versionCode 10
+        versionName '3.0'
     }
 
+    // La clave de firma NO está en el repo. Para firmar una versión oficial,
+    // definí TIMBRE_KEYSTORE, TIMBRE_STORE_PASSWORD, TIMBRE_KEY_ALIAS y
+    // TIMBRE_KEY_PASSWORD. Sin eso, se firma con la clave de depuración local.
     signingConfigs {
-        // Clave fija para que las actualizaciones se instalen encima de la anterior.
         release {
-            storeFile file('claude-tv.keystore')
-            storePassword 'claudetv'
-            keyAlias 'claudetv'
-            keyPassword 'claudetv'
+            def ks = System.getenv('TIMBRE_KEYSTORE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('TIMBRE_STORE_PASSWORD')
+                keyAlias System.getenv('TIMBRE_KEY_ALIAS') ?: 'timbre'
+                keyPassword System.getenv('TIMBRE_KEY_PASSWORD') ?: System.getenv('TIMBRE_STORE_PASSWORD')
+            }
         }
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.release
+            signingConfig System.getenv('TIMBRE_KEYSTORE') ? signingConfigs.release : signingConfigs.debug
         }
     }
 
@@ -34,4 +39,9 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     lint { abortOnError false; checkReleaseBuilds false }
+}
+
+dependencies {
+    // Generador de códigos QR (MIT), sin dependencias.
+    implementation 'io.nayuki:qrcodegen:1.8.0'
 }

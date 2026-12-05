@@ -1,4 +1,4 @@
-package ar.claude.tv;
+package app.timbre.tv;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -23,7 +23,7 @@ import java.nio.charset.StandardCharsets;
 
 /** Queda conectado a ntfy y muestra cada mensaje que llega. */
 public class ListenerService extends Service {
-    private static final String TAG = "ClaudeTV";
+    private static final String TAG = "Timbre";
     private static final String CHANNEL = "listener";
     /** Al reconectar, no mostrar avisos más viejos que esto. */
     private static final long MAX_AGE_SECONDS = 10 * 60;
@@ -72,9 +72,9 @@ public class ListenerService extends Service {
         }
         PendingIntent open = PendingIntent.getActivity(this, 0,
                 new Intent(this, MainActivity.class), Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
-        Notification n = b.setContentTitle("Claude TV")
+        Notification n = b.setContentTitle("Timbre")
                 .setContentText("Escuchando avisos")
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentIntent(open)
                 .setOngoing(true)
                 .build();
@@ -103,7 +103,9 @@ public class ListenerService extends Service {
                 conn = (HttpURLConnection) new URL(url).openConnection();
                 conn.setConnectTimeout(15000);
                 conn.setReadTimeout(120000); // ntfy manda un keepalive cada ~45 s
-                conn.setRequestProperty("User-Agent", "ClaudeTV/1.0");
+                conn.setRequestProperty("User-Agent", "Timbre");
+                String token = Prefs.token(this);
+                if (!token.isEmpty()) conn.setRequestProperty("Authorization", "Bearer " + token);
                 int code = conn.getResponseCode();
                 if (code != 200) throw new Exception("HTTP " + code);
                 status = "Conectado";

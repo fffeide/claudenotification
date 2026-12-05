@@ -1,4 +1,4 @@
-package ar.claude.tv;
+package app.timbre.tv;
 
 import android.content.Context;
 import android.graphics.Color;
@@ -11,7 +11,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** La tarjeta del aviso. Se usa en la tele (overlay) y como vista previa en la app. */
+/** La tarjeta del aviso de Timbre. Se usa sobre la tele y como vista previa en la app. */
 final class Card {
     final FrameLayout root;
     final View progress;
@@ -21,7 +21,7 @@ final class Card {
     /** k = escala de la tarjeta (1 = mediano). */
     Card(Context c, String title, String message, String meta, float k) {
         root = new FrameLayout(c);
-        GradientDrawable bg = Ui.rounded(Color.argb(242, 30, 29, 27), Ui.dp(c, 20 * k));
+        GradientDrawable bg = Ui.rounded(Color.rgb(24, 25, 30), Ui.dp(c, 20 * k));
         bg.setStroke(Ui.dp(c, 1), Color.argb(40, 255, 255, 255));
         root.setBackground(bg);
         if (Build.VERSION.SDK_INT >= 21) {
@@ -33,7 +33,7 @@ final class Card {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(Ui.dp(c, 20 * k), Ui.dp(c, 18 * k), Ui.dp(c, 24 * k), Ui.dp(c, 22 * k));
 
-        TextView badge = Ui.badge(c, Math.round(44 * k));
+        View badge = Ui.badge(c, Math.round(40 * k));
         row.addView(badge);
 
         LinearLayout col = new LinearLayout(c);

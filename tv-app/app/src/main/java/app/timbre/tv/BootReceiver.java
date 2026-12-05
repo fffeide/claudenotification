@@ -1,4 +1,4 @@
-package ar.claude.tv;
+package app.timbre.tv;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;

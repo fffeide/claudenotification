@@ -1,4 +1,4 @@
-package ar.claude.tv;
+package app.timbre.tv;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
@@ -15,15 +15,17 @@ import android.widget.TextView;
 
 /** Colores, tipografía, curvas y piezas comunes de la interfaz. */
 final class Ui {
-    // Paleta cálida, pensada para verse bien de lejos y en pantallas oscuras.
-    static final int BG = Color.rgb(20, 20, 19);
-    static final int SURFACE = Color.rgb(36, 35, 33);
-    static final int SURFACE_HI = Color.rgb(48, 46, 43);
-    static final int ACCENT = Color.rgb(217, 119, 87);
-    static final int TEXT = Color.rgb(250, 249, 245);
-    static final int MUTED = Color.rgb(168, 162, 158);
-    static final int OK = Color.rgb(120, 196, 132);
-    static final int WARN = Color.rgb(232, 178, 92);
+    // Paleta de Timbre: noche cálida con dorado de campana. Se lee bien de lejos.
+    static final int BG = Color.rgb(15, 16, 19);
+    static final int SURFACE = Color.rgb(28, 29, 34);
+    static final int SURFACE_HI = Color.rgb(40, 41, 48);
+    static final int ACCENT = Color.rgb(255, 181, 71);
+    static final int ACCENT_DEEP = Color.rgb(240, 128, 36);
+    static final int ON_ACCENT = Color.rgb(27, 19, 6);
+    static final int TEXT = Color.rgb(247, 245, 240);
+    static final int MUTED = Color.rgb(155, 154, 163);
+    static final int OK = Color.rgb(111, 211, 154);
+    static final int WARN = Color.rgb(255, 143, 107);
 
     /** Salida fuerte: arranca rápido y frena suave. Para entradas y feedback. */
     static final Interpolator EASE_OUT = new PathInterpolator(0.23f, 1f, 0.32f, 1f);
@@ -58,19 +60,26 @@ final class Ui {
         return t;
     }
 
-    /** Ícono de la marca: círculo de color con un destello. */
-    static TextView badge(Context c, int sizeDp) {
-        TextView b = new TextView(c);
-        b.setText("✳");
-        b.setGravity(Gravity.CENTER);
-        b.setTextColor(Color.WHITE);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_PX, dp(c, sizeDp) * 0.5f);
-        GradientDrawable d = new GradientDrawable();
-        d.setShape(GradientDrawable.OVAL);
-        d.setColor(ACCENT);
-        b.setBackground(d);
+    /** Ícono de Timbre (la campanita). */
+    static android.widget.ImageView badge(Context c, int sizeDp) {
+        android.widget.ImageView b = new android.widget.ImageView(c);
+        b.setImageResource(R.mipmap.ic_launcher);
+        b.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
         b.setLayoutParams(new android.widget.LinearLayout.LayoutParams(dp(c, sizeDp), dp(c, sizeDp)));
+        b.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         return b;
+    }
+
+    /** Hamaca de campana: un vaivén corto que se amortigua. Solo en momentos puntuales. */
+    static void ring(View v) {
+        if (!motionEnabled()) return;
+        v.setPivotX(v.getWidth() / 2f);
+        v.setPivotY(v.getHeight() * 0.15f);
+        android.animation.ObjectAnimator a = android.animation.ObjectAnimator.ofFloat(
+                v, "rotation", 0f, -16f, 13f, -9f, 6f, -3f, 0f);
+        a.setDuration(800);
+        a.setInterpolator(new android.view.animation.LinearInterpolator());
+        a.start();
     }
 
     static String timeAgo(long epochSeconds) {

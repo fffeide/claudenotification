@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instala los avisos a la tele como hooks de Claude Code:
+# Timbre: instala los avisos a la tele como hooks de Claude Code:
 #   Stop         → cuando Claude termina de responder
 #   Notification → cuando Claude te necesita (permiso o respuesta)
 #   ./install.sh               → para todos los proyectos (~/.claude/settings.json)

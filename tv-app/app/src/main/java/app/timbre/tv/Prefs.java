@@ -1,4 +1,4 @@
-package ar.claude.tv;
+package app.timbre.tv;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -31,11 +31,34 @@ final class Prefs {
     static void setSize(Context c, int v) { sp(c).edit().putInt("size", v).apply(); }
     static boolean sound(Context c) { return sp(c).getBoolean("sound", true); }
     static boolean onboarded(Context c) { return sp(c).getBoolean("onboarded", false); }
+    static String token(Context c) { return sp(c).getString("token", "").trim(); }
     static String lastId(Context c) { return sp(c).getString("last_id", ""); }
 
     static void setTopic(Context c, String topic) {
         sp(c).edit().putString("topic", topic.trim()).remove("last_id").apply();
     }
+    static void setServer(Context c, String v) { sp(c).edit().putString("server", v.trim()).remove("last_id").apply(); }
+    static void setToken(Context c, String v) { sp(c).edit().putString("token", v.trim()).apply(); }
+
+    /**
+     * Tema privado al azar (16 caracteres, ~80 bits). Funciona como una contraseña:
+     * quien lo sepa puede leer y mandar avisos, así que nunca se publica.
+     */
+    static String newTopic() {
+        String abc = "abcdefghijkmnpqrstuvwxyz23456789"; // sin letras que se confunden
+        java.security.SecureRandom r = new java.security.SecureRandom();
+        StringBuilder b = new StringBuilder("timbre-");
+        for (int i = 0; i < 16; i++) b.append(abc.charAt(r.nextInt(abc.length())));
+        return b.toString();
+    }
+
+    /** La primera vez, la tele se inventa su propio tema. */
+    static String ensureTopic(Context c) {
+        String t = topic(c);
+        if (t.isEmpty()) { t = newTopic(); setTopic(c, t); }
+        return t;
+    }
+
     static void setSeconds(Context c, int s) { sp(c).edit().putInt("seconds", s).apply(); }
     static void setPosition(Context c, int p) { sp(c).edit().putInt("position", p).apply(); }
     static void setSound(Context c, boolean on) { sp(c).edit().putBoolean("sound", on).apply(); }

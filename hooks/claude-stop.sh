@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Hook "Stop" de Claude Code: avisa a la tele cada vez que Claude termina de responder.
+# Timbre · hook "Stop" de Claude Code: avisa a la tele cada vez que Claude termina de responder.
 # Título: el proyecto. Mensaje: el último renglón de la respuesta de Claude.
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 input="$(cat)"
