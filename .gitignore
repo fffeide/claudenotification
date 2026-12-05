@@ -1,1 +1,5 @@
 .env
+tv-app/.gradle/
+tv-app/build/
+tv-app/app/build/
+tv-app/local.properties

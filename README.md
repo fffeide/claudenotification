@@ -21,6 +21,7 @@ pasa por [ntfy.sh](https://ntfy.sh) (gratis, sin cuenta).
 |---|---|
 | `bin/notify-tv` | Manda un aviso. `notify-tv "Título" "Mensaje"` o el mensaje por stdin. |
 | `hooks/claude-stop.sh` | Hook `Stop` de Claude Code: avisa con el nombre del proyecto y el último renglón de la respuesta. |
+| `tv-app/` | App para Android/Google TV que muestra el cartel encima de cualquier cosa. |
 | `install.sh` | Instala el hook. Sin argumentos: para todos los proyectos (`~/.claude`). Con `--project DIR`: solo ese. |
 
 Necesita `bash`, `curl` y `jq`.
@@ -79,36 +80,61 @@ await fetch("https://ntfy.sh", {
 });
 ```
 
-## Configurar la tele
+## Configurar la tele: app Claude TV (gratis)
 
-### Opción A: app ntfy (la más simple)
+`tv-app/` es una app propia para Android / Google TV. Queda escuchando tu tema
+de ntfy y, cuando llega un aviso, muestra un **cartel arriba a la derecha,
+encima de lo que estés mirando** (Netflix, YouTube, la tele, lo que sea), con
+una campanita. Arranca sola al prender la tele. No necesita cuenta ni nada pago.
 
-1. En la Android/Google TV instalá **ntfy** desde Google Play
-   (si no aparece, el APK de F-Droid con la app "Downloader").
-2. Abrí ntfy → **+** → escribí el mismo tema que `NTFY_TOPIC` → Suscribirse.
-3. En el tema: Configuración → Notificaciones → prioridad alta/urgente con sonido.
-   En los Ajustes de la tele, permitile a ntfy mostrar notificaciones.
-4. Probá: `curl -d "Prueba" ntfy.sh/<tu-tema>`
+### Instalarla (una sola vez)
 
-Algunas Google TV no muestran ventanitas de apps de terceros (suena y queda en
-el panel de notificaciones). Si querés un cartel sobre la imagen, usá la B.
+1. En la tele, desde Google Play, instalá **Downloader** (de AFTVnews, gratis).
+2. Ajustes de la tele → Apps → Seguridad y restricciones (o "Acceso especial
+   de apps") → **Fuentes desconocidas** → activá **Downloader**.
+   En Google TV, si no aparece: Ajustes → Sistema → Acerca de → apretá
+   7 veces "Compilación del SO Android TV" para activar las opciones de
+   desarrollador, y volvé a buscarlo.
+3. Abrí Downloader y escribí esta dirección:
+   `https://github.com/fffeide/claudenotification/releases/latest/download/claude-tv.apk`
+   → Ir → **Instalar**.
+4. Abrí **Claude TV** (aparece en tus apps):
+   1. En "Tema de ntfy" escribí tu tema (el mismo que `NTFY_TOPIC`).
+   2. **1. Guardar y empezar a escuchar.**
+   3. **2. Permitir mostrar sobre otras apps** → activalo para Claude TV → volvé.
+   4. **3. Probar el cartel**: tiene que aparecer arriba a la derecha y sonar.
+5. Volvé a lo que estabas mirando y mandá una prueba desde la compu o el celu:
+   `curl -H "Title: Hola" -d "Prueba" ntfy.sh/<tu-tema>`
 
-### Opción B: cartel sobre la imagen con Home Assistant
+Abajo en la app dice el estado ("Conectado a …" y si tiene el permiso).
 
-1. En la tele instalá **Notifications for Android TV / Fire TV** (o **PiPup**).
-2. En Home Assistant agregá la integración *Notifications for Android TV* con la IP de la tele.
-3. Creá una automatización con disparador **webhook** (expuesto con Nabu Casa) y
-   poné esa URL en `TV_WEBHOOK_URL`. Acción:
+### Si no aparece el permiso "mostrar sobre otras apps"
 
-```yaml
-action: notify.android_tv_living   # el nombre de tu tele
-data:
-  title: "{{ trigger.json.title }}"
-  message: "{{ trigger.json.message }}"
-  data:
-    duration: 8
-    position: top-right
-```
+Algunas teles esconden esa pantalla. Sin el permiso igual suena y muestra un
+aviso corto abajo. Para el cartel completo, dalo una vez por ADB (gratis):
+
+1. En la tele activá las opciones de desarrollador (paso 2 de arriba) y
+   adentro **Depuración USB / por red**. Anotá la IP de la tele
+   (Ajustes → Red).
+2. Desde una compu con las *platform-tools* de Android:
+   ```bash
+   adb connect IP_DE_LA_TELE
+   adb shell appops set ar.claude.tv SYSTEM_ALERT_WINDOW allow
+   ```
+   (Desde un celular Android sirve la app gratuita "Remote ADB Shell".)
+
+### Actualizarla o compilarla
+
+El APK se publica en *Releases*. Para compilar: Android SDK 34 y
+`cd tv-app && gradle assembleRelease`. La clave de firma
+(`tv-app/app/claude-tv.keystore`) está en el repo a propósito, para que cada
+versión nueva se instale encima de la anterior; es una app personal.
+
+### Alternativa: app ntfy
+
+La app **ntfy** de Google Play también recibe los avisos, pero en la mayoría
+de las Google TV no muestra ventana sobre lo que estás viendo: solo suena y
+queda en el panel de notificaciones.
 
 ## Desinstalar
 
