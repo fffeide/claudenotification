@@ -22,6 +22,7 @@ pasa por [ntfy.sh](https://ntfy.sh) (gratis, sin cuenta).
 | `bin/notify-tv` | Manda un aviso. `notify-tv "Título" "Mensaje"` o el mensaje por stdin. |
 | `hooks/claude-stop.sh` | Hook `Stop` de Claude Code: avisa con el nombre del proyecto y el último renglón de la respuesta. |
 | `tv-app/` | App para Android/Google TV que muestra el cartel encima de cualquier cosa. |
+| `claude-tv.apk` | La app ya compilada, lista para instalar en la tele. |
 | `install.sh` | Instala el hook. Sin argumentos: para todos los proyectos (`~/.claude`). Con `--project DIR`: solo ese. |
 
 Necesita `bash`, `curl` y `jq`.
@@ -96,7 +97,7 @@ una campanita. Arranca sola al prender la tele. No necesita cuenta ni nada pago.
    7 veces "Compilación del SO Android TV" para activar las opciones de
    desarrollador, y volvé a buscarlo.
 3. Abrí Downloader y escribí esta dirección:
-   `https://github.com/fffeide/claudenotification/releases/latest/download/claude-tv.apk`
+   `https://github.com/fffeide/claudenotification/raw/HEAD/claude-tv.apk`
    → Ir → **Instalar**.
 4. Abrí **Claude TV** (aparece en tus apps):
    1. En "Tema de ntfy" escribí tu tema (el mismo que `NTFY_TOPIC`).
@@ -125,7 +126,7 @@ aviso corto abajo. Para el cartel completo, dalo una vez por ADB (gratis):
 
 ### Actualizarla o compilarla
 
-El APK se publica en *Releases*. Para compilar: Android SDK 34 y
+El APK compilado está en la raíz del repo (`claude-tv.apk`). Para compilar: Android SDK 34 y
 `cd tv-app && gradle assembleRelease`. La clave de firma
 (`tv-app/app/claude-tv.keystore`) está en el repo a propósito, para que cada
 versión nueva se instale encima de la anterior; es una app personal.
