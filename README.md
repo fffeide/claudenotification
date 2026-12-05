@@ -54,9 +54,10 @@ del entorno:
 3. Script de configuración:
 
 ```bash
-apt-get install -y jq >/dev/null 2>&1 || true
-curl -fsSL https://github.com/fffeide/claudenotification/archive/refs/heads/main.tar.gz | tar xz -C /tmp
-bash /tmp/claudenotification-main/install.sh
+command -v jq >/dev/null || apt-get install -y jq
+rm -rf /tmp/claudenotification
+git clone -q --depth 1 https://github.com/fffeide/claudenotification /tmp/claudenotification
+bash /tmp/claudenotification/install.sh
 ```
 
 ## Usarlo desde tus apps
