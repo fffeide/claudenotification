@@ -29,6 +29,11 @@ public class ListenerService extends Service {
     private static final long MAX_AGE_SECONDS = 10 * 60;
 
     static volatile String status = "Detenido";
+    static volatile boolean connected;
+
+    /** La pantalla de la app escucha esto para reaccionar a un aviso real. */
+    interface OnMessage { void onMessage(String title, String message); }
+    static volatile OnMessage onMessage;
 
     private volatile boolean running;
     private Thread worker;
@@ -66,7 +71,7 @@ public class ListenerService extends Service {
             b = new Notification.Builder(this);
         }
         PendingIntent open = PendingIntent.getActivity(this, 0,
-                new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+                new Intent(this, MainActivity.class), Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
         Notification n = b.setContentTitle("Claude TV")
                 .setContentText("Escuchando avisos")
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
@@ -86,6 +91,7 @@ public class ListenerService extends Service {
             String topic = Prefs.topic(this);
             if (topic.isEmpty()) {
                 status = "Falta el tema";
+                connected = false;
                 sleep(5000);
                 continue;
             }
@@ -100,7 +106,8 @@ public class ListenerService extends Service {
                 conn.setRequestProperty("User-Agent", "ClaudeTV/1.0");
                 int code = conn.getResponseCode();
                 if (code != 200) throw new Exception("HTTP " + code);
-                status = "Conectado a " + topic;
+                status = "Conectado";
+                connected = true;
                 backoff = 2000;
                 BufferedReader r = new BufferedReader(
                         new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8));
@@ -108,7 +115,8 @@ public class ListenerService extends Service {
                 while (running && (line = r.readLine()) != null) handle(line);
             } catch (Exception e) {
                 Log.w(TAG, "Conexión cortada: " + e);
-                status = "Reconectando… (" + e.getMessage() + ")";
+                status = "Reconectando…";
+                connected = false;
             } finally {
                 if (conn != null) conn.disconnect();
             }
@@ -129,7 +137,13 @@ public class ListenerService extends Service {
             String message = o.optString("message", "");
             String title = o.optString("title", "");
             if (title.isEmpty()) { title = message; message = ""; }
+            Prefs.addHistory(this, title, message, o.optLong("time"));
             Overlay.show(this, title, message);
+            OnMessage l = onMessage;
+            if (l != null) {
+                final String t = title, m = message;
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> l.onMessage(t, m));
+            }
         } catch (Exception e) {
             Log.w(TAG, "Mensaje inválido: " + e);
         }
@@ -144,6 +158,7 @@ public class ListenerService extends Service {
         running = false;
         if (worker != null) worker.interrupt();
         status = "Detenido";
+        connected = false;
         super.onDestroy();
     }
 

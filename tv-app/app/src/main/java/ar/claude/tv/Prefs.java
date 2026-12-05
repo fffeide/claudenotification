@@ -3,9 +3,14 @@ package ar.claude.tv;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-/** Configuración guardada en la tele. */
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** Configuración e historial guardados en la tele. */
 final class Prefs {
     static final String DEFAULT_SERVER = "https://ntfy.sh";
+    static final int[] DURATIONS = {6, 10, 15, 25};
+    static final String[] POSITIONS = {"Arriba a la derecha", "Arriba a la izquierda", "Abajo a la derecha"};
 
     private static SharedPreferences sp(Context c) {
         return c.getSharedPreferences("claude_tv", Context.MODE_PRIVATE);
@@ -18,13 +23,34 @@ final class Prefs {
         return s.isEmpty() ? DEFAULT_SERVER : s;
     }
     static int seconds(Context c) { return sp(c).getInt("seconds", 10); }
+    static int position(Context c) { return sp(c).getInt("position", 0); }
+    static boolean sound(Context c) { return sp(c).getBoolean("sound", true); }
+    static boolean onboarded(Context c) { return sp(c).getBoolean("onboarded", false); }
     static String lastId(Context c) { return sp(c).getString("last_id", ""); }
 
-    static void save(Context c, String server, String topic, int seconds) {
-        sp(c).edit().putString("server", server).putString("topic", topic)
-                .putInt("seconds", seconds).remove("last_id").apply();
+    static void setTopic(Context c, String topic) {
+        sp(c).edit().putString("topic", topic.trim()).remove("last_id").apply();
     }
+    static void setSeconds(Context c, int s) { sp(c).edit().putInt("seconds", s).apply(); }
+    static void setPosition(Context c, int p) { sp(c).edit().putInt("position", p).apply(); }
+    static void setSound(Context c, boolean on) { sp(c).edit().putBoolean("sound", on).apply(); }
+    static void setOnboarded(Context c, boolean on) { sp(c).edit().putBoolean("onboarded", on).apply(); }
     static void setLastId(Context c, String id) { sp(c).edit().putString("last_id", id).apply(); }
+
+    /** Guarda los últimos 20 avisos (el más nuevo primero). */
+    static synchronized void addHistory(Context c, String title, String message, long time) {
+        try {
+            JSONArray old = history(c), out = new JSONArray();
+            out.put(new JSONObject().put("t", title).put("m", message).put("time", time));
+            for (int i = 0; i < old.length() && out.length() < 20; i++) out.put(old.get(i));
+            sp(c).edit().putString("history", out.toString()).apply();
+        } catch (Exception ignored) {}
+    }
+
+    static JSONArray history(Context c) {
+        try { return new JSONArray(sp(c).getString("history", "[]")); }
+        catch (Exception e) { return new JSONArray(); }
+    }
 
     private Prefs() {}
 }

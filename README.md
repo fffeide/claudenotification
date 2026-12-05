@@ -2,7 +2,7 @@
 
 Avisos con sonido en la **Android / Google TV** para:
 
-- cada vez que **Claude Code termina una tarea**, en cualquier proyecto;
+- cada vez que **Claude Code termina de responder** o **te necesita** (pide permiso o espera tu respuesta), en cualquier proyecto;
 - cualquier evento de **las apps que estés armando** (`notify-tv "Título" "Mensaje"`).
 
 ## Cómo viaja el aviso
@@ -20,10 +20,11 @@ pasa por [ntfy.sh](https://ntfy.sh) (gratis, sin cuenta).
 | Ruta | Qué es |
 |---|---|
 | `bin/notify-tv` | Manda un aviso. `notify-tv "Título" "Mensaje"` o el mensaje por stdin. |
-| `hooks/claude-stop.sh` | Hook `Stop` de Claude Code: avisa con el nombre del proyecto y el último renglón de la respuesta. |
+| `hooks/claude-stop.sh` | Hook `Stop`: "✅ Claude terminó · proyecto" con el último renglón de la respuesta. |
+| `hooks/claude-notification.sh` | Hook `Notification`: "✋ Claude te necesita · proyecto" cuando pide permiso o espera tu respuesta. |
 | `tv-app/` | App para Android/Google TV que muestra el cartel encima de cualquier cosa. |
 | `claude-tv.apk` | La app ya compilada, lista para instalar en la tele. |
-| `install.sh` | Instala el hook. Sin argumentos: para todos los proyectos (`~/.claude`). Con `--project DIR`: solo ese. |
+| `install.sh` | Instala los dos hooks. Sin argumentos: para todos los proyectos (`~/.claude`). Con `--project DIR`: solo ese. Con `NTFY_TOPIC=…` delante, guarda también el tema. |
 
 Necesita `bash`, `curl` y `jq`.
 
@@ -38,21 +39,31 @@ Necesita `bash`, `curl` y `jq`.
 
 Sin `NTFY_TOPIC` ni `TV_WEBHOOK_URL` no hace nada (no rompe nada).
 
-## Instalar
+## Conectar tus proyectos de Claude Code
 
-En tu compu:
+Nada de esto se guarda adentro de tus proyectos: va en la configuración de
+Claude Code de tu usuario (`~/.claude`) o en el entorno de la nube. Los repos
+que entregás a clientes quedan limpios.
+
+### Claude Code en tu compu (terminal, app de escritorio o editor)
+
+Una sola vez, y sirve para **todos** los proyectos:
 
 ```bash
 git clone https://github.com/fffeide/claudenotification
-cd claudenotification && ./install.sh
-export NTFY_TOPIC=tu-tema-secreto   # ponelo en ~/.bashrc o ~/.zshrc
+cd claudenotification
+NTFY_TOPIC=tu-tema ./install.sh
 ```
 
-En las sesiones de Claude en la nube (claude.ai/code), en la configuración
-del entorno:
+Reiniciá Claude Code. Desde ahí, cada respuesta terminada y cada pedido de
+permiso aparecen en la tele.
 
-1. Red: agregá el host `ntfy.sh`.
-2. Variables: `NTFY_TOPIC=tu-tema-secreto`.
+### Claude Code en la nube (claude.ai/code)
+
+Cada sesión corre en un *entorno*. En la configuración del entorno que uses:
+
+1. Red → hosts permitidos: agregá `ntfy.sh`.
+2. Variables: `NTFY_TOPIC=tu-tema`.
 3. Script de configuración:
 
 ```bash
@@ -61,6 +72,10 @@ rm -rf /tmp/claudenotification
 git clone -q --depth 1 https://github.com/fffeide/claudenotification /tmp/claudenotification
 bash /tmp/claudenotification/install.sh
 ```
+
+El entorno `claudenotification` ya tiene todo esto. Para que te avise mientras
+trabajás en otro proyecto, sumá esos tres puntos al entorno de ese proyecto (o
+al entorno *Default*, que usan todos). Es configuración de tu cuenta, no del repo.
 
 ## Usarlo desde tus apps
 
@@ -99,16 +114,26 @@ una campanita. Arranca sola al prender la tele. No necesita cuenta ni nada pago.
 3. Abrí Downloader y escribí esta dirección:
    `https://github.com/fffeide/claudenotification/raw/HEAD/claude-tv.apk`
    → Ir → **Instalar**.
-4. Abrí **Claude TV** (aparece en tus apps):
-   1. En "Tema de ntfy" escribí tu tema (el mismo que `NTFY_TOPIC`).
-   2. **1. Guardar y empezar a escuchar.**
-   3. **2. Permitir mostrar sobre otras apps** → activalo para Claude TV → volvé.
-   4. **3. Probar el cartel**: tiene que aparecer arriba a la derecha y sonar.
-5. Volvé a lo que estabas mirando y mandá una prueba desde la compu o el celu:
-   `curl -H "Title: Hola" -d "Prueba" ntfy.sh/<tu-tema>`
+4. Abrí **Claude TV** (aparece en tus apps) y seguí los 3 pasos:
+   1. **Conectá tu tema** (el mismo que `NTFY_TOPIC`). Truco: pegalo desde la
+      app Google TV del celu (ícono de teclado). La app prueba la conexión.
+   2. **Permiso para aparecer sobre otras apps**: se abre la pantalla, activás
+      Claude TV, volvés, y la app lo detecta sola.
+   3. **Probalo**: botón de prueba, o mandá un aviso real y la app te muestra
+      "¡Llegó!".
 
-Abajo en la app dice el estado ("Conectado a …" y si tiene el permiso).
+Después queda la pantalla principal con el estado ("Escuchando"), los últimos
+avisos y **Ajustes**: dónde aparece (arriba a la derecha, arriba a la
+izquierda, abajo a la derecha), cuánto dura y si suena.
 
+### El cartel
+
+- Entra deslizándose desde el borde en 420 ms con una curva que arranca rápido
+  y frena suave; sale por el mismo lado y más rápido (220 ms).
+- Hasta 3 avisos apilados: los anteriores se corren con animación.
+- Una barra fina abajo muestra cuánto tiempo le queda.
+- Si en la tele están desactivadas las animaciones (accesibilidad), aparece y
+  desaparece sin movimiento.
 ### Si no aparece el permiso "mostrar sobre otras apps"
 
 Algunas teles esconden esa pantalla. Sin el permiso igual suena y muestra un
@@ -139,5 +164,5 @@ queda en el panel de notificaciones.
 
 ## Desinstalar
 
-Sacá el bloque que apunta a `claudenotification/hooks/claude-stop.sh` en
+Sacá los bloques que apuntan a `claudenotification/hooks/` (en `Stop` y `Notification`) y la línea `NTFY_TOPIC` de `env` en
 `~/.claude/settings.json` (o el del proyecto) y borrá `~/.claude/claudenotification`.

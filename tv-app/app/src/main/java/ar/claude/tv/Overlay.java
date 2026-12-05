@@ -1,30 +1,36 @@
 package ar.claude.tv;
 
+import android.animation.LayoutTransition;
 import android.content.Context;
-import android.graphics.Color;
 import android.graphics.PixelFormat;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
-import android.text.TextUtils;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.animation.LinearInterpolator;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 import android.widget.Toast;
 
-/** Muestra el cartel encima de cualquier app y hace sonar la campanita. */
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Muestra los avisos encima de cualquier app.
+ * Hasta 3 tarjetas apiladas; la más nueva arriba, las demás se reacomodan con animación.
+ */
 final class Overlay {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    private static View current;
-    private static Runnable hideTask;
+    private static final int MAX_CARDS = 3;
+    private static final long ENTER_MS = 420, EXIT_MS = 220, RESTACK_MS = 320;
+
+    private static LinearLayout stack;
+    private static int stackPosition = -1;
+    private static final List<Card> cards = new ArrayList<>();
 
     static boolean canDraw(Context c) {
         return Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(c);
@@ -33,99 +39,128 @@ final class Overlay {
     static void show(Context ctx, String title, String message) {
         final Context c = ctx.getApplicationContext();
         MAIN.post(() -> {
-            playChime(c);
+            if (Prefs.sound(c)) playChime(c);
             if (!canDraw(c)) {
-                // Sin permiso de ventana: al menos un aviso corto en pantalla.
-                Toast.makeText(c, title + "\n" + message, Toast.LENGTH_LONG).show();
+                Toast.makeText(c, title + (message.isEmpty() ? "" : "\n" + message), Toast.LENGTH_LONG).show();
                 return;
             }
             try {
-                showWindow(c, title, message);
+                add(c, title, message);
             } catch (Exception e) {
                 Toast.makeText(c, title + "\n" + message, Toast.LENGTH_LONG).show();
             }
         });
     }
 
-    private static int dp(Context c, float v) {
-        return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v,
-                c.getResources().getDisplayMetrics());
-    }
+    private static boolean fromLeft(Context c) { return Prefs.position(c) == 1; }
 
-    private static void showWindow(Context c, String title, String message) {
+    private static void ensureStack(Context c) {
         WindowManager wm = (WindowManager) c.getSystemService(Context.WINDOW_SERVICE);
-        hide(wm);
+        int pos = Prefs.position(c);
+        if (stack != null && pos == stackPosition) return;
+        if (stack != null) { try { wm.removeView(stack); } catch (Exception ignored) {} cards.clear(); }
 
-        LinearLayout box = new LinearLayout(c);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(c, 22), dp(c, 16), dp(c, 22), dp(c, 18));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.argb(235, 24, 24, 27));
-        bg.setCornerRadius(dp(c, 16));
-        bg.setStroke(dp(c, 3), Color.rgb(217, 119, 87));
-        box.setBackground(bg);
+        stack = new LinearLayout(c);
+        stack.setOrientation(LinearLayout.VERTICAL);
+        // Margen para que la sombra no se corte y respetar el área segura de la tele.
+        int pad = Ui.dp(c, 24);
+        stack.setPadding(pad, pad, pad, pad);
+        stack.setClipToPadding(false);
+        stack.setClipChildren(false);
 
-        TextView t = new TextView(c);
-        t.setText(title);
-        t.setTextColor(Color.WHITE);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
-        t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setMaxLines(2);
-        t.setEllipsize(TextUtils.TruncateAt.END);
-        box.addView(t);
-
-        if (message != null && !message.isEmpty() && !message.equals(title)) {
-            TextView m = new TextView(c);
-            m.setText(message);
-            m.setTextColor(Color.rgb(228, 228, 231));
-            m.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-            m.setMaxLines(4);
-            m.setEllipsize(TextUtils.TruncateAt.END);
-            m.setPadding(0, dp(c, 6), 0, 0);
-            box.addView(m);
-        }
+        // Las tarjetas que ya estaban se deslizan a su nuevo lugar.
+        LayoutTransition lt = new LayoutTransition();
+        lt.disableTransitionType(LayoutTransition.APPEARING);
+        lt.disableTransitionType(LayoutTransition.DISAPPEARING);
+        lt.setDuration(LayoutTransition.CHANGE_APPEARING, RESTACK_MS);
+        lt.setDuration(LayoutTransition.CHANGE_DISAPPEARING, RESTACK_MS);
+        lt.setInterpolator(LayoutTransition.CHANGE_APPEARING, Ui.EASE_IN_OUT);
+        lt.setInterpolator(LayoutTransition.CHANGE_DISAPPEARING, Ui.EASE_IN_OUT);
+        lt.setStartDelay(LayoutTransition.CHANGE_APPEARING, 0);
+        lt.setStartDelay(LayoutTransition.CHANGE_DISAPPEARING, 0);
+        stack.setLayoutTransition(lt);
 
         int type = Build.VERSION.SDK_INT >= 26
                 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
                 : WindowManager.LayoutParams.TYPE_PHONE;
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
-                dp(c, 460), WindowManager.LayoutParams.WRAP_CONTENT, type,
+                Ui.dp(c, 480), WindowManager.LayoutParams.WRAP_CONTENT, type,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                         | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                         | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT);
-        lp.gravity = Gravity.TOP | Gravity.END;
-        lp.x = dp(c, 32);
-        lp.y = dp(c, 32);
-
-        box.setAlpha(0f);
-        box.setTranslationX(dp(c, 40));
-        wm.addView(box, lp);
-        box.animate().alpha(1f).translationX(0).setDuration(250).start();
-        current = box;
-
-        hideTask = () -> hide(wm);
-        MAIN.postDelayed(hideTask, Prefs.seconds(c) * 1000L);
+        int vertical = pos == 2 ? Gravity.BOTTOM : Gravity.TOP;
+        lp.gravity = vertical | (pos == 1 ? Gravity.START : Gravity.END);
+        lp.x = Ui.dp(c, 16);
+        lp.y = Ui.dp(c, 16);
+        wm.addView(stack, lp);
+        stackPosition = pos;
     }
 
-    private static void hide(WindowManager wm) {
-        if (hideTask != null) MAIN.removeCallbacks(hideTask);
-        hideTask = null;
-        if (current != null) {
-            try { wm.removeView(current); } catch (Exception ignored) {}
-            current = null;
+    private static void add(Context c, String title, String message) {
+        ensureStack(c);
+        Card card = new Card(c, title, message, "Claude · ahora");
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = Ui.dp(c, 12);
+
+        // Abajo a la derecha la pila crece hacia arriba: el más nuevo va al final.
+        boolean bottom = Prefs.position(c) == 2;
+        stack.addView(card.root, bottom ? stack.getChildCount() : 0, lp);
+        cards.add(card);
+        if (cards.size() > MAX_CARDS) dismiss(c, cards.get(0));
+
+        float side = Ui.dp(c, 40) * (fromLeft(c) ? -1 : 1);
+        long total = Prefs.seconds(c) * 1000L;
+        if (Ui.motionEnabled()) {
+            // Entra deslizándose desde el borde, sin aparecer "de la nada".
+            card.root.setAlpha(0f);
+            card.root.setTranslationX(side);
+            card.root.setScaleX(0.96f);
+            card.root.setScaleY(0.96f);
+            card.root.animate().alpha(1f).translationX(0).scaleX(1f).scaleY(1f)
+                    .setDuration(ENTER_MS).setInterpolator(Ui.EASE_OUT).start();
+            // La barra se vacía a ritmo constante: muestra cuánto falta.
+            card.progress.animate().scaleX(0f).setStartDelay(ENTER_MS)
+                    .setDuration(Math.max(0, total - ENTER_MS)).setInterpolator(new LinearInterpolator()).start();
+        } else {
+            card.progress.setVisibility(View.GONE);
         }
+        MAIN.postDelayed(() -> dismiss(c, card), total);
+    }
+
+    private static void dismiss(Context c, Card card) {
+        if (!cards.remove(card)) return;
+        float side = Ui.dp(c, 40) * (fromLeft(c) ? -1 : 1);
+        Runnable remove = () -> {
+            if (stack == null) return;
+            stack.removeView(card.root);
+            if (cards.isEmpty()) {
+                WindowManager wm = (WindowManager) c.getSystemService(Context.WINDOW_SERVICE);
+                MAIN.postDelayed(() -> {
+                    if (cards.isEmpty() && stack != null) {
+                        try { wm.removeView(stack); } catch (Exception ignored) {}
+                        stack = null;
+                        stackPosition = -1;
+                    }
+                }, RESTACK_MS);
+            }
+        };
+        if (!Ui.motionEnabled()) { remove.run(); return; }
+        // Sale por el mismo lado por el que entró, y más rápido.
+        card.progress.animate().cancel();
+        card.root.animate().alpha(0f).translationX(side).scaleX(0.98f).scaleY(0.98f)
+                .setDuration(EXIT_MS).setInterpolator(Ui.EASE_OUT)
+                .withEndAction(remove).start();
     }
 
     private static void playChime(Context c) {
         try {
             MediaPlayer mp = new MediaPlayer();
-            if (Build.VERSION.SDK_INT >= 21) {
-                mp.setAudioAttributes(new AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build());
-            }
+            mp.setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build());
             mp.setDataSource(c, android.net.Uri.parse(
                     "android.resource://" + c.getPackageName() + "/" + R.raw.chime));
             mp.setOnCompletionListener(MediaPlayer::release);
